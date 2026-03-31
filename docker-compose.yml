@@ -1,37 +1,17 @@
 version: '3.8'
 
 services:
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: grc
-      POSTGRES_PASSWORD: grc123
-      POSTGRES_DB: grc_mvp
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  server:
+  grc:
     build:
-      context: ./server
+      context: .
       dockerfile: Dockerfile
     ports:
       - "3001:3001"
     environment:
-      DATABASE_URL: postgresql://grc:grc123@postgres:5432/grc_mvp
-      PORT: 3001
-    depends_on:
-      - postgres
-
-  client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-    ports:
-      - "5173:5173"
-    depends_on:
-      - server
+      - DATABASE_URL=file:./prod.db
+      - NODE_ENV=production
+    volumes:
+      - grc_data:/app/data
 
 volumes:
-  postgres_data:
+  grc_data:
