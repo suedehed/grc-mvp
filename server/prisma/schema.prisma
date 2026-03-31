@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  createdAt   DateTime @default(now())
+  risks       Risk[]
+  policies    Policy[]
+  findings    Finding[]
+  frameworkControls OrganizationControl[]
+}
+
+model Risk {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  title          String
+  description    String?
+  inherentScore  Int      @default(3)
+  residualScore  Int      @default(3)
+  status         String   @default("OPEN")
+  category       String   @default("operational")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Framework {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  controls    Control[]
+}
+
+model Control {
+  id           String   @id @default(uuid())
+  frameworkId  String
+  framework    Framework @relation(fields: [frameworkId], references: [id])
+  controlId    String
+  name         String
+  description  String?
+  category     String?
+  organizationControls OrganizationControl[]
+}
+
+model OrganizationControl {
+  id              String   @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  controlId       String
+  control         Control @relation(fields: [controlId], references: [id])
+  status          String   @default("NOT_APPLICABLE")
+  evidence        String?
+  notes           String?
+  updatedAt       DateTime @updatedAt
+
+  @@unique([organizationId, controlId])
+}
+
+model Policy {
+  id           String   @id @default(uuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  title        String
+  content      String
+  version      Int      @default(1)
+  status       String   @default("DRAFT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  acknowledgments PolicyAcknowledgment[]
+}
+
+model PolicyAcknowledgment {
+  id           String   @id @default(uuid())
+  policyId     String
+  policy       Policy   @relation(fields: [policyId], references: [id])
+  userEmail    String
+  acknowledgedAt DateTime @default(now())
+}
+
+model Finding {
+  id           String   @id @default(uuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id])
+  title        String
+  description  String?
+  severity     String   @default("MEDIUM")
+  status       String   @default("OPEN")
+  remediation  String?
+  dueDate      DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
